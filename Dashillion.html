@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashillion</title>
+<meta name="claude:search" content="Dashillion is a fan-made daily trivia run themed on Geometry Dash, inspired by the rare-answer game Krillion. Players get seven prompts with 25 seconds each and type answers; rarer correct answers earn higher tiers, from Easy to One in a Dashillion, and push a cube further along a level progress bar. Bright blue level scenery, chunky arcade buttons, a copyable result code and an unlimited practice mode.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, playful arcade: a rhythm-platformer menu, not a website
+   IDEA: the page is a level in progress; every answer is a jump along the track
+   PICTURE: the level stage (cube, ground, % bar) on top, reacting to each answer
+   COLOUR and TYPE: saturated level blue (night purple in dark), lime buttons, tier colours; Lilita One + Nunito
+   LAYOUT: one centred game cabinet up to 1000px: HUD, stage, prompt panel; tier ladder and rules below */
+:root{color-scheme:light dark;--bg:light-dark(#2457ff,#170b40);--bg2:light-dark(#1534c4,#0a0522);--panel:light-dark(#0f2793,#22104f);--deep:light-dark(#0a1c6e,#170a3a);--ink:#fff;--muted:light-dark(#d7e3ff,#d3c6ff);--lime:#c6ff35;--line:#08123d;--sky1:light-dark(#4a86ff,#4a22a6);--sky2:light-dark(#1d47e2,#1c0a55);--g1:light-dark(#1b43da,#311379);--g2:light-dark(#0d2896,#170843)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 640px at 50% -10%,var(--bg) 35%,var(--bg2));background-color:var(--bg2);color:var(--ink);font:600 16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.band{padding:clamp(16px,3vw,36px) max(4vw,14px)}
+.wrap{max-width:1000px;margin:0 auto}
+.disp{font-family:"Lilita One",Impact,sans-serif;font-weight:400;letter-spacing:.01em}
+.ol{text-shadow:0 4px 0 var(--line),2px 2px 0 var(--line),-2px 2px 0 var(--line),2px -2px 0 var(--line),-2px -2px 0 var(--line)}
+.btn{font:400 19px/1 "Lilita One",Impact,sans-serif;color:#10204f;background:var(--lime);border:3px solid var(--line);border-radius:14px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.2),0 4px 0 var(--line);padding:12px 22px;min-height:48px;cursor:pointer}
+.btn:active{transform:translateY(3px);box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 1px 0 var(--line)}
+.btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.55);box-shadow:none}
+:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+.pill{display:inline-block;font:400 15px/1 "Lilita One",Impact,sans-serif;color:#0b1640;padding:6px 11px;border:2px solid var(--line);border-radius:999px;white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="cube" viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="4" fill="#ff4fd8" stroke="#08123d" stroke-width="3"/><rect x="9.5" y="9.5" width="21" height="21" rx="2" fill="#3ff0ff" stroke="#08123d" stroke-width="2.5"/><path d="M20 13.5 26.5 20 20 26.5 13.5 20Z" fill="#c6ff35" stroke="#08123d" stroke-width="2"/></symbol>
+</svg>
+
+<style>
+.top{padding-bottom:0}
+.tr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand svg{width:52px;height:52px;flex:none;transform:rotate(-8deg)}
+.brand h1{margin:0;font-size:clamp(36px,6vw,52px);line-height:1.05;color:#ffd93b}
+.brand p{margin:4px 0 0;color:var(--muted);font-size:15px}
+.modes{display:flex;gap:8px}
+.modes .btn{font-size:17px;padding:10px 16px;background:var(--deep);color:#fff}
+.modes .btn[aria-pressed=true]{background:var(--lime);color:#10204f}
+</style>
+<header class="band top"><div class="wrap tr">
+ <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#cube"/></svg><div><h1 class="disp ol">Dashillion</h1><p>Daily Geometry Dash trivia where the rarest right answer jumps furthest</p></div></div>
+ <nav class="modes" aria-label="Mode"><button class="btn" id="mDaily" aria-pressed="true">Daily run</button><button class="btn" id="mPrac" aria-pressed="false">Practice</button></nav>
+</div></header>
+
+<style>
+.cab{background:var(--panel);border:3px solid var(--line);border-radius:22px;box-shadow:0 8px 0 var(--line);overflow:hidden}
+.hud{display:flex;align-items:center;gap:12px;padding:14px 16px 6px;background:var(--deep)}
+.pbar{flex:1;height:26px;border:3px solid var(--line);border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden;position:relative}
+.pbar i{position:absolute;inset:0 auto 0 0;width:var(--pw,0%);background:linear-gradient(90deg,#7dff3a,var(--lime));transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.pct{font-size:26px;line-height:1;min-width:3.1em;text-align:right;font-variant-numeric:tabular-nums}
+.meta{display:flex;justify-content:space-between;gap:10px;padding:2px 18px 10px;color:var(--muted);font-size:14px;background:var(--deep)}
+.stage{position:relative;height:clamp(170px,25vw,230px);background:linear-gradient(var(--sky1),var(--sky2));overflow:hidden;border-block:3px solid var(--line)}
+.stage::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.08) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.08) 2px,transparent 2px);background-size:56px 56px}
+.ceil{position:absolute;left:0;right:0;top:0;height:14px;background-image:linear-gradient(135deg,rgba(8,18,61,.55) 25%,transparent 25%),linear-gradient(225deg,rgba(8,18,61,.55) 25%,transparent 25%);background-size:20px 28px}
+.run .stage::before,.run .gnd{animation:scroll 2.2s linear infinite}
+@keyframes scroll{to{background-position-x:-56px}}
+.deco{position:absolute;border:3px solid rgba(255,255,255,.14);transform:rotate(45deg)}
+.tower{position:absolute;bottom:48px;width:34px;background:rgba(8,18,61,.22);border:3px solid rgba(255,255,255,.16);border-bottom:0;background-image:linear-gradient(rgba(255,255,255,.16) 3px,transparent 3px);background-size:100% 34px}
+.att{position:absolute;left:5%;top:20%;font-size:clamp(26px,5vw,44px);line-height:1;color:rgba(255,255,255,.24);white-space:nowrap}
+.gnd{position:absolute;left:0;right:0;bottom:0;height:48px;background:repeating-linear-gradient(90deg,transparent 0 54px,rgba(255,255,255,.12) 54px 56px),linear-gradient(var(--g1),var(--g2));border-top:3px solid rgba(255,255,255,.9)}
+.fin{position:absolute;bottom:48px;top:0;right:1.5%;width:12px;background:repeating-linear-gradient(#fff 0 12px,var(--line) 12px 24px);opacity:.85}
+.cube{position:absolute;z-index:2;bottom:51px;left:calc(3% + (94% - 38px) * var(--p,0) / 100);width:38px;height:38px;transition:left .9s cubic-bezier(.2,.8,.2,1)}
+.cube svg{width:100%;height:100%;display:block}
+.cube.jump svg{animation:jump .7s cubic-bezier(.3,.7,.4,1)}
+@keyframes jump{40%{transform:translateY(-78px) rotate(90deg)}100%{transform:translateY(0) rotate(180deg)}}
+.cube.crash svg{animation:crash .7s ease}
+@keyframes crash{20%{transform:scale(1.3);filter:brightness(3)}55%{transform:scale(.2);opacity:0}100%{transform:none;opacity:1}}
+.bit{position:absolute;z-index:3;width:10px;height:10px;background:var(--lime);border:2px solid var(--line);animation:fly .7s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(220deg);opacity:0}}
+</style>
+<main class="band"><div class="wrap">
+<section class="cab" id="cab" aria-label="Dashillion game">
+ <div class="hud"><div class="pbar" id="pbar" role="progressbar" aria-label="Level progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="pct disp ol" id="pct">0%</span></div>
+ <div class="meta"><span id="runLbl">Daily run</span><span id="pts">0 pts</span></div>
+ <div class="stage" id="stage">
+  <div class="ceil"></div>
+  <span class="deco" style="width:120px;height:120px;left:57%;top:-46px"></span>
+  <span class="deco" style="width:70px;height:70px;left:80%;top:34px"></span>
+  <span class="deco" style="width:90px;height:90px;left:27%;top:-54px"></span>
+  <span class="tower" style="left:40%;height:68px"></span>
+  <span class="tower" style="left:68%;height:102px"></span>
+  <span class="tower" style="left:72%;height:34px"></span>
+  <span class="att disp" id="att">Attempt 1</span>
+  <span class="fin"></span>
+  <div class="gnd"></div>
+  <div class="cube" id="cube"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#cube"/></svg></div>
+ </div>
+
+<style>
+.pan{padding:clamp(18px,3vw,30px);min-height:300px}
+.scr[hidden]{display:none}
+.start h2,.done h2{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.05;text-wrap:balance}
+.start ul{margin:14px 0 20px;padding-left:20px;color:var(--muted);max-width:62ch}
+.start li{margin:4px 0}
+.qn{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:14px;flex-wrap:wrap}
+.q{margin:10px 0 16px;font-size:clamp(24px,3.6vw,34px);line-height:1.12;text-wrap:balance}
+.clock{display:flex;align-items:center;gap:12px}
+.tbar{flex:1;height:12px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
+.tbar i{display:block;height:100%;background:var(--lime);transform-origin:left center}
+.tbar.low i{background:#ff5a7e}
+.secs{font-size:24px;line-height:1;width:2.2em;text-align:right;font-variant-numeric:tabular-nums}
+.ans{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.ans input{flex:1 1 240px;font:700 18px Nunito,sans-serif;color:#0b1640;background:#fff;border:3px solid var(--line);border-radius:14px;min-height:54px;padding:0 16px}
+.ans input:disabled{opacity:.7}
+.fb{min-height:44px;margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:800;font-size:17px}
+.fb.bad{color:#ffc2d0}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.res-top{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:flex-end}
+.lab{margin:0;color:var(--muted)}
+.big{font-size:clamp(60px,11vw,96px);line-height:1;color:#ffd93b}
+#rMsg{margin:6px 0 0;font-weight:800;font-size:17px}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stats div{background:var(--deep);border:2px solid var(--line);border-radius:14px;padding:10px 14px;text-align:center;min-width:86px}
+.stats b{display:block;font:400 26px/1.1 "Lilita One",Impact,sans-serif}
+.stats span{font-size:13px;color:var(--muted)}
+.rows{list-style:none;margin:20px 0;padding:0;display:grid;gap:8px}
+.rows li{background:var(--deep);border:2px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.rq{color:var(--muted);font-size:14px;grid-column:1/-1}
+.ra{font-weight:800;font-size:17px}
+.rp{display:flex;align-items:center;gap:8px}
+.rp b{font:400 18px "Lilita One",Impact,sans-serif;min-width:2.8em;text-align:right}
+.rr{grid-column:1/-1;font-size:13px;color:var(--muted)}
+@media(max-width:560px){.rows li{grid-template-columns:minmax(0,1fr)}.rp{justify-content:space-between}}
+.share{background:var(--deep);border:2px solid var(--line);border-radius:16px;padding:14px}
+.share pre{margin:0 0 12px;font:800 16px/1.5 Nunito,sans-serif;white-space:pre-wrap}
+.sb{display:flex;gap:10px;flex-wrap:wrap}
+.next{margin:10px 0 0;color:var(--muted);font-size:14px}
+</style>
+ <div class="pan">
+  <div class="scr start" id="sStart">
+   <h2 class="disp ol" id="stTitle">Today's run is ready</h2>
+   <ul>
+    <li>7 Geometry Dash prompts, 25 seconds each.</li>
+    <li>Any correct answer counts, but the rarer it is, the further your cube jumps.</li>
+    <li>A wrong guess just bounces off. Keep trying until the clock runs out.</li>
+   </ul>
+   <button class="btn" id="go">Start run</button>
+  </div>
+  <div class="scr" id="sPlay" hidden>
+   <div class="qn"><span id="qNum">Prompt 1 of 7</span><span id="qCount"></span></div>
+   <h2 class="q disp" id="qText"></h2>
+   <div class="clock"><div class="tbar" id="tbar"><i id="tfill"></i></div><span class="secs disp" id="secs">25</span></div>
+   <form class="ans" id="form" autocomplete="off">
+    <label for="inp" class="sr">Your answer</label>
+    <input id="inp" placeholder="Type an answer…" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+    <button class="btn" type="submit">Jump!</button><button class="btn ghost" type="button" id="skip">Skip</button>
+   </form>
+   <div class="fb" id="fb" aria-live="polite"></div>
+  </div>
+  <div class="scr done" id="sDone" hidden>
+   <div class="res-top">
+    <div><p class="lab" id="rLab">Level progress</p><div class="big disp ol" id="rPct">0%</div><p id="rMsg"></p></div>
+    <div class="stats" id="rStats"></div>
+   </div>
+   <ol class="rows" id="rows"></ol>
+   <div class="share">
+    <pre id="shareTxt"></pre>
+    <div class="sb"><button class="btn" id="copy">Copy result</button><button class="btn ghost" id="again">Play practice</button></div>
+    <p class="next" id="next"></p>
+   </div>
+  </div>
+ </div>
+</section>
+</div></main>
+
+<style>
+.info{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(18px,3vw,36px)}
+@media(max-width:720px){.info{grid-template-columns:minmax(0,1fr)}}
+.info h2{margin:0 0 12px;font-size:clamp(26px,3vw,32px);line-height:1.05}
+.ladder{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ladder li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:10px 12px}
+.ladder small{color:var(--muted);font-size:14px}
+.ladder b{font:400 18px "Lilita One",Impact,sans-serif;white-space:nowrap}
+.how p{margin:0 0 12px;color:var(--muted);max-width:60ch}
+.how strong{color:#fff}
+footer{padding-top:0;color:var(--muted);font-size:13px;text-align:center}
+</style>
+<section class="band"><div class="wrap info">
+ <div><h2 class="disp ol">Rarity tiers</h2><ol class="ladder" id="ladder"></ol></div>
+ <div class="how">
+  <h2 class="disp ol">How it works</h2>
+  <p><strong>One run a day.</strong> At midnight UTC everyone gets the same seven prompts. Practice mode deals random prompts as often as you like.</p>
+  <p><strong>Rare beats right.</strong> Every valid answer scores, but deep cuts score far more. Your level progress is your points divided by seven, so only seven One in a Dashillion answers reach 100%.</p>
+  <p><strong>Typos are forgiven.</strong> Small misspellings still count, and you can say "Fire" or "Fire Gauntlet", whichever you like.</p>
+  <p><strong>Tiers are hand-picked for now.</strong> They aren't counted from real players' answers yet, so a few calls are judgment.</p>
+ </div>
+</div></section>
+<footer class="band"><div class="wrap">Fan-made game inspired by Krillion. Not affiliated with RobTop Games or Krillion.</div></footer>
+
+<script>
+{
+const T=[null,
+ {n:'Easy',p:10,c:'#3cc8ff',e:'🟦',d:'The answer everyone types first'},
+ {n:'Normal',p:20,c:'#45e07c',e:'🟩',d:'A common pick'},
+ {n:'Hard',p:35,c:'#ffd23d',e:'🟨',d:'You know your stuff'},
+ {n:'Harder',p:55,c:'#ff9a3d',e:'🟧',d:'Few players think of it'},
+ {n:'Insane',p:80,c:'#ff6d8c',e:'🟥',d:'Deep-cut fan knowledge'},
+ {n:'One in a Dashillion',p:100,c:'#c08aff',e:'🟪',d:'Almost nobody says this'}];
+
+const RAW=[
+{q:"Name a level from the main Geometry Dash level list",a:"1:Stereo Madness|2:Back on Track|2:Polargeist|3:Dry Out|3:Base After Base|3:Can't Let Go,cant let go,can not let go|3:Jumper|3:Time Machine|5:Cycles|3:xStep,x step|4:Clutterfunk,clutter funk|2:Theory of Everything,toe,theory of everything 1|4:Electroman Adventures,electroman|2:Clubstep,club step|4:Electrodynamix|4:Hexagon Force|5:Blast Processing|3:Theory of Everything 2,toe2,toe 2,theory of everything ii|6:Geometrical Dominator,geo dominator|2:Deadlocked,dead locked|4:Fingerdash,finger dash|3:Dash"},
+{q:"Name an official RobTop level that isn't on the main list (spin-offs, The Tower, secrets)",a:"1:The Tower|2:The Seven Seas|3:Viking Arena|3:Airborne Robots|3:Press Start|4:Nock Em,knock em|4:Power Trip|3:Payload|4:Beast Mode|4:Machina|5:Years|5:Frontlines,front lines|5:Space Pirates|5:Striker|6:Embers|6:Round 1,round one|4:Monster Dance Off|3:The Sewers|3:The Cellar|5:The Secret Hollow|5:The Challenge"},
+{q:"Name a game mode you can play as",s:'mode',a:"1:Cube|2:Ship|2:Wave|3:Ball|3:UFO|4:Robot|5:Spider|6:Swing,swingcopter,swing copter"},
+{q:"Name a difficulty rating a level can have",a:"1:Demon|2:Extreme Demon|2:Insane|2:Easy|3:Hard|3:Hard Demon|3:Insane Demon|3:Easy Demon|4:Harder|4:Normal|5:Medium Demon|5:Auto|6:N/A,na,unrated"},
+{q:"Name a type of shard",s:'shard',a:"1:Fire|2:Ice|2:Lava|3:Poison|3:Shadow|4:Blood|4:Light|5:Earth|5:Metal|6:Soul|5:Diamond"},
+{q:"Name a Gauntlet",s:'gauntlet',a:"1:Fire|2:Ice|2:Demon|2:Death|3:Poison|2:Shadow|3:Lava|4:Bonus|3:Chaos|3:Time|4:Crystal|3:Magic|3:Spike|3:Monster|3:Doom|3:Forest|4:Force|3:Spooky|3:Water|4:Haunted|4:Acid|4:Power|4:Halloween|4:Treasure|4:Spider|5:Gem|4:Inferno|4:Portal|5:Strange|5:Fantasy|4:Christmas|5:Mystery|5:Cursed|5:Cyborg|5:Castle|5:Grave|4:World|4:Galaxy|5:Universe|5:Discord|6:Split|5:NCS I,ncs,ncs 1,ncs one|6:NCS II,ncs 2,ncs two|4:Space|6:Cosmos|6:Random|6:Chance|5:Love|6:Duality|6:Paradox"},
+{q:"Name a trigger from the level editor",s:'trigger',a:"1:Move|1:Color,colour,col|2:Alpha,opacity|2:Toggle|2:Pulse|2:Spawn|2:Rotate,rotation|3:Follow|3:Shake|3:Touch|3:Count,counter|3:Pickup,pick up|3:Collision|3:Stop|4:Animate,animation|4:Instant Count|4:Follow Player Y,follow y|4:Random|5:Advanced Random|4:On Death,death|4:Item Edit|4:Item Compare|5:Item Persistence,persistent item,item persist|4:Timer|5:Time Event|5:Time Control|5:Instant Collision|4:Teleport|4:Gravity|4:End|5:Player Control|5:Options|5:Spawn Particle,particle|5:Reset,reset group|5:Sequence|5:Event|3:Zoom,camera zoom,zoom camera|3:Static Camera,static|4:Offset Camera,camera offset|5:Gameplay Offset|4:Rotate Camera,camera rotate|5:Camera Edge,edge|5:Camera Guide|6:Camera Mode|5:BG,background,bg change|5:Ground,ground change|6:Middleground,mg,middle ground|4:Song|5:Edit Song|4:SFX,sound effect,sound|5:Edit SFX|4:Keyframe|6:Keyframe Animation,anim keyframe,keyframe anim|6:Link Visible|6:UI|4:Area Move|5:Area Rotate|5:Area Scale|5:Area Fade|5:Area Tint|6:Area Stop|4:Shader|5:Shock Wave,shockwave|6:Shock Line,shockline|5:Glitch|5:Chromatic|6:Chromatic Glitch|5:Pixelate|6:Lens Circle|6:Radial Blur|6:Motion Blur|6:Bulge|6:Pinch|6:Gray Scale,grayscale,greyscale|6:Sepia|6:Invert Color,invert|6:Hue|6:Edit Color|6:Split Screen|5:Gradient|5:Reverse|5:Rotate Gameplay,arrow|5:Time Warp,timewarp|6:Show Player|6:Hide Player|6:BG Effect On|6:BG Effect Off|6:Enter Effect"},
+{q:"Name a famous player-made Demon level",a:"1:Bloodbath,blood bath|2:Sonic Wave|2:Tartarus|2:Acheron|2:Slaughterhouse|2:Tidal Wave|2:Cataclysm|2:Nine Circles,9 circles|3:Avernus|3:Bloodlust|3:Zodiac|3:Kenos|3:Silent Clubstep|3:The Nightmare|3:Yatagarasu|3:Abyss of Darkness|3:Limbo|4:Firewall|4:Erebus|4:The Lightning Road|4:Windy Landscape|4:Sakupen Circles|4:Arctic Lights|4:Supersonic|4:Sonic Wave Infinity|4:Grief|4:Kyouki|4:Edge of Destiny|4:The Golden|4:Phobos|5:Hard Machine|5:Crimson Planet|5:Ouroboros|5:Allegiance|5:Trueffet|5:Stalemate|5:Artificial Ascent|5:Aeternus|5:Plasma Pulse Finale|5:Fairydust,fairy dust|5:Necropolis|5:Lucid Nightmares|5:Kowareta|5:Flamewall|5:Ultra Violence,ultraviolence|5:Speed Racer|5:Problematic|5:Death Moon|5:Jawbreaker|6:Ice Carbon Diablo X,icdx|6:Duelo Maestro|6:Cold Sweat|6:Demon Mixed"},
+{q:"Name a music artist with a song in an official RobTop level",a:"1:F-777,f777|2:Waterflame,water flame|2:DJVI,dj vi|2:MDK|3:DJ-Nate,dj nate|4:ForeverBound,forever bound|4:Dex Arson|5:Bossfight,boss fight|5:Boom Kitty|6:Step"},
+{q:"Name something you can collect or earn",a:"1:Stars,star|1:Secret Coins,coins,gold coins,coin|2:Diamonds,diamond|2:Mana Orbs,orbs,orb,mana|3:User Coins,silver coins|3:Demon Keys,keys,key|3:Icons,icon|4:Moons,moon|4:Shards,shard|4:Achievements|5:Chests,chest,treasure chests|5:Diamond Shards|6:Creator Points,cp"},
+{q:"Name a shopkeeper or vault guardian",a:"1:The Shopkeeper,shop keeper|2:Scratch|3:Potbor|4:The Mechanic|4:Spooky|5:The Keymaster,key master|6:The Wraith"},
+{q:"Name a jump orb (by colour or type)",s:'orb',a:"1:Yellow,jump|2:Pink|2:Blue,gravity|3:Green|3:Red|4:Black|4:Dash,green dash|5:Pink Dash,magenta dash,gravity dash|5:Spider,purple|6:Teleport|6:Toggle"},
+{q:"Name a type of portal",s:'portal',a:"1:Gravity,upside down|1:Ship|2:Cube|2:Speed|2:Wave|3:Ball|3:UFO|3:Mini,size,small|4:Robot|4:Spider|4:Mirror|4:Dual|4:Teleport,blue teleport,orange teleport|5:Swing|6:Big,normal size|4:Fast,2x|4:Very Fast,3x|5:Slow,0.5x,half speed|5:Super Fast,4x|6:Normal Speed,1x"},
+{q:"Name something that was added in Update 2.2",a:"1:Platformer,platformer mode|1:Swing|2:Dash,dash level|3:The Tower|3:Shaders,shader|3:Moons|3:New Icons,icons|4:Area Triggers|4:Camera Triggers,camera|4:Lists,level lists|4:Music Library|5:SFX Library,sound effects|5:Legendary Rating,legendary|5:Mythic Rating,mythic|5:Diamond Shards|5:Keyframes|5:Teleport Trigger|6:Particle Editor,particles|6:Gradient Trigger|6:Time Warp|6:Spider Orb|6:The Mechanic,mechanic shop|6:The Wraith"},
+{q:"Name a famous Geometry Dash creator, player or YouTuber",a:"1:RobTop,rob top,robert topala|2:Viprin|2:Zoink|2:Doggie|2:Riot|2:Wulzy|3:Npesta|3:Spu7nix,sputnix|3:Michigun|3:Cyclic|3:Sunix|3:Technical|3:Colon|4:GuitarHeroStyles,ghs|4:Knobbelboy|4:Dorami|4:EVW|4:Juniper|4:Trick|4:SpaceUK|4:TrusTa|5:Krazyman50|5:Mikha|5:Vortrox|5:xender game|5:AeonAir|5:Manix648|5:Mulpan|5:Lemons|5:Etzer|5:Zobros|5:Funnygame|5:Serponge|5:Zylenox|6:Sea1997|6:SrGuillester|6:Woogi1411,woogi"},
+{q:"Name a place or menu you can visit in the game",a:"1:Icon Kit,garage|1:Level Editor,editor,create|2:Shop|2:Settings,options|2:Online|3:Leaderboards,leaderboard|3:Treasure Room|3:The Vault|3:Gauntlets|3:Daily Level,daily,weekly,weekly demon|3:Featured|3:The Tower|4:Map Packs|4:Vault of Secrets|4:Achievements|4:Stats|4:Search|5:Chamber of Time|5:The Basement|5:Secret Shop,scratchs shop|5:Community Shop,potbors shop|5:Diamond Shop|5:Mechanic,mechanic shop|5:Lists|5:Saved Levels,saved|5:Trending|5:Awarded|6:Hall of Fame|6:Paths,paths of power|6:Event Level,event|6:Magic|6:Recent"},
+{q:"Name a game RobTop made, other than the main Geometry Dash",a:"1:Geometry Dash Meltdown,meltdown,gd meltdown|1:Geometry Dash World,world,gd world|2:Geometry Dash Lite,lite,gd lite|2:Geometry Dash SubZero,subzero,sub zero,gd subzero|6:Boomlings"},
+{q:"Name an official level whose title is a single word",a:"1:Clubstep|1:Deadlocked|2:Polargeist|2:Jumper|2:Dash|3:Cycles|3:xStep|3:Clutterfunk|3:Fingerdash|4:Electrodynamix|5:Payload|5:Machina|5:Years|5:Frontlines|6:Embers|6:Striker"},
+{q:"Name a main level with a song by Waterflame",a:"1:Hexagon Force|2:Jumper|2:Time Machine|3:Clutterfunk|3:Electroman Adventures,electroman|4:Geometrical Dominator|6:Blast Processing"},
+{q:"Name a main level with a song by DJVI",a:"1:Back on Track|2:Base After Base|3:Dry Out|3:Can't Let Go,cant let go|4:xStep,x step|6:Cycles"},
+{q:"Name a Geometry Dash community term (like 'layout')",a:"1:Layout|1:Practice Mode,practice|2:Verifier,verify,verification,verified|2:Hitbox,hitboxes|2:Rated|3:Noclip,no clip|3:Startpos,start pos,start position|3:Megacollab,mega collab,collab|3:Nerf,nerfed|3:Buff,buffed|3:Deco,decoration|3:Demonlist,demon list,pointercrate|3:Timing|3:Gameplay|4:LDM,low detail mode|4:Macro|4:Copyable|4:Sync|4:Wave Spam,spam|4:Showcase|4:Hacked|5:Straight Fly|5:Memory Level,memory|5:Fake Jump,fake|5:Click Sounds|6:Spam Challenge|6:Lobotomy|6:Rebeat"}
+];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/&/g,' and ').replace(/['’`]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/^(the|a|an) /,'');
+const key=(s,suf)=>{let n=norm(s);if(suf)n=n.replace(new RegExp('(^| )'+suf+'s?$'),'').trim();return n.replace(/ /g,'')};
+const PR=RAW.map(r=>({...r,ans:r.a.split('|').map(x=>{const i=x.indexOf(':'),names=x.slice(i+1).split(',');return{t:+x.slice(0,i),name:names[0],keys:names.map(k=>key(k,r.s)).filter(Boolean)}})}));
+
+function lev(a,b){const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++){if(!i){d[0][j]=j;continue}let v=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,d[i-2][j-2]+1);d[i][j]=v}}return d[a.length][b.length]}
+function match(p,raw){
+ const k=key(raw,p.s);if(!k)return null;
+ for(const a of p.ans)for(const kk of a.keys)if(kk===k||kk+'s'===k||kk===k+'s')return a;
+ if(k.length<5)return null;
+ const th=k.length>=9?2:1;let best=null,bd=9,tie=false;
+ for(const a of p.ans)for(const kk of a.keys){if(kk.length<4||Math.abs(kk.length-k.length)>th)continue;const d=lev(kk,k);if(d<bd){bd=d;best=a;tie=false}else if(d===bd&&a!==best)tie=true}
+ return best&&bd<=th&&!tie?best:null}
+
+const DAY0=Date.UTC(2026,11,11);
+const dayNum=()=>Math.max(1,Math.floor((Date.now()-DAY0)/864e5)+1);
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+function shuffle(a,r=Math.random){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const perm=c=>shuffle(PR.map((_,i)=>i),rng(9973*c+17));
+function daily(d){const N=PR.length,out=[];let pos=(d-1)*7;while(out.length<7){const v=perm(Math.floor(pos/N))[pos%N];if(!out.includes(v))out.push(v);pos++}return out}
+
+const LS='dashillion-v1';let S={};
+try{S=JSON.parse(localStorage.getItem(LS))||{}}catch(e){S={}}
+S.days=S.days||{};S.att=S.att||0;S.pbest=S.pbest||0;
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+
+let mode='daily',D=dayNum(),set=[],idx=0,res=[],tEnd=0,raf=0,busy=false,attempt=1,runId=0,cd=0;
+const cab=$('cab');
+const score=r=>r.reduce((s,x)=>s+(x.t?T[x.t].p:0),0);
+const pctOf=r=>Math.min(100,Math.floor(score(r)/7));
+function setP(n){cab.style.setProperty('--p',n);cab.style.setProperty('--pw',n+'%');$('pct').textContent=n+'%';$('pbar').setAttribute('aria-valuenow',n)}
+function hud(){$('runLbl').textContent=mode==='daily'?`Daily run #${D}`:'Practice';$('att').textContent=`Attempt ${attempt}`;$('pts').textContent=`${score(res)} pts`}
+function show(w){for(const id of ['sStart','sPlay','sDone'])$(id).hidden=id!==w}
+function stopClock(){cancelAnimationFrame(raf)}
+function bump(c){const el=$('cube');el.classList.remove('jump','crash');void el.offsetWidth;el.classList.add(c)}
+function burst(){const st=$('stage'),c=$('cube'),x=c.offsetLeft+19,y=c.offsetTop+19;for(let i=0;i<10;i++){const b=document.createElement('i'),g=Math.random()*Math.PI*2,r=40+Math.random()*50;b.className='bit';b.style.cssText=`left:${x-7}px;top:${y-7}px;--dx:${Math.cos(g)*r}px;--dy:${Math.sin(g)*r-20}px`;st.appendChild(b);setTimeout(()=>b.remove(),800)}}
+
+function setMode(m){
+ stopClock();runId++;clearInterval(cd);mode=m;cab.classList.remove('run');
+ $('mDaily').setAttribute('aria-pressed',m==='daily');$('mPrac').setAttribute('aria-pressed',m!=='daily');
+ if(m==='daily'){
+  D=dayNum();set=daily(D);const rec=S.days[D];res=rec?rec.res.slice():[];idx=res.length;attempt=1;setP(pctOf(res));
+  if(idx>=7){done();return}
+  $('stTitle').textContent=idx?`Run #${D}: pick up at prompt ${idx+1}`:`Run #${D} is ready`;$('go').textContent=idx?'Resume run':'Start run';
+ }else{attempt=S.att+1;res=[];idx=0;setP(0);$('stTitle').textContent='Practice run';$('go').textContent='Start practice'}
+ hud();show('sStart')}
+
+function start(){
+ if(mode==='prac'){S.att++;save();attempt=S.att;set=shuffle(PR.map((_,i)=>i)).slice(0,7);res=[];idx=0;setP(0)}
+ hud();cab.classList.add('run');ask()}
+
+function ask(){
+ busy=false;const p=PR[set[idx]],inp=$('inp');
+ $('qNum').textContent=`Prompt ${idx+1} of 7`;$('qCount').textContent=`${p.ans.length} accepted answers`;$('qText').textContent=p.q;
+ inp.value='';inp.disabled=false;$('fb').className='fb';$('fb').textContent='';show('sPlay');inp.focus();
+ tEnd=performance.now()+25000;tick()}
+
+function tick(){
+ const rem=Math.max(0,tEnd-performance.now());
+ $('tfill').style.transform=`scaleX(${rem/25000})`;$('secs').textContent=Math.ceil(rem/1000);$('tbar').classList.toggle('low',rem<6000);
+ if(rem<=0){finish(null,'time');return}
+ raf=requestAnimationFrame(tick)}
+
+function submit(e){
+ e.preventDefault();if(busy)return;const v=$('inp').value.trim();if(!v)return;
+ const a=match(PR[set[idx]],v);
+ if(!a){const fb=$('fb'),f=$('form');fb.className='fb bad';fb.textContent=`"${v}" isn't on the list. Try another!`;f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');$('inp').select();return}
+ finish(a,'ok')}
+
+function finish(a,why){
+ if(busy)return;busy=true;stopClock();$('inp').disabled=true;
+ res.push({t:a?a.t:0,a:a?a.name:''});
+ if(mode==='daily'){S.days[D]={res:res.slice(),done:res.length>=7};save()}
+ setP(pctOf(res));hud();
+ const fb=$('fb');fb.className='fb';
+ if(a){const t=T[a.t];fb.innerHTML=`<span class="pill" style="background:${t.c}">${t.n}</span><span>${esc(a.name)} · +${t.p}</span>`;bump('jump')}
+ else{fb.textContent=why==='time'?"Time's up! No points for this one.":'Skipped. No points for this one.';bump('crash');burst()}
+ const id=runId;
+ setTimeout(()=>{if(id!==runId)return;idx++;idx<7?ask():done()},a?1400:1700)}
+
+function done(){
+ stopClock();cab.classList.remove('run');const pct=pctOf(res);setP(pct);hud();
+ $('rLab').textContent=mode==='daily'?`Run #${D} level progress`:'Practice level progress';
+ $('rPct').textContent=pct+'%';
+ $('rMsg').textContent=pct>=100?'Level complete! Every answer was one in a Dashillion.':pct===99?'99%. Of course it was 99%.':pct>=70?'Practically an Extreme Demon run.':pct>=45?'Solid run, with some real deep cuts in there.':pct>=25?'Decent jumps. Dig for rarer answers next time.':'Rough attempt. Everyone crashes at 1% sometimes.';
+ $('rows').innerHTML=set.map((pi,i)=>{
+  const p=PR[pi],r=res[i]||{t:0,a:''},t=T[r.t];
+  const rare=p.ans.filter(x=>x.t>=5&&x.name!==r.a).sort((x,y)=>y.t-x.t).slice(0,3).map(x=>esc(x.name));
+  return `<li><div class="rq">${i+1}. ${esc(p.q)}</div><div class="ra">${r.a?esc(r.a):'<span style="opacity:.65">No answer</span>'}</div><div class="rp">${t?`<span class="pill" style="background:${t.c}">${t.n}</span>`:'<span class="pill" style="background:#56607e;color:#fff">Miss</span>'}<b>+${t?t.p:0}</b></div>${rare.length?`<div class="rr">Deep cuts: ${rare.join(', ')}</div>`:''}</li>`}).join('');
+ const line=res.map(r=>r.t?T[r.t].e:'⬛').join('');
+ if(mode==='daily'){
+  const dn=Object.keys(S.days).filter(k=>S.days[k].done);
+  const best=Math.max(0,...dn.map(k=>pctOf(S.days[k].res)));
+  let st=0,dd=D;if(!(S.days[dd]&&S.days[dd].done))dd--;while(S.days[dd]&&S.days[dd].done){st++;dd--}
+  $('rStats').innerHTML=`<div><b>${dn.length}</b><span>played</span></div><div><b>${st}</b><span>day streak</span></div><div><b>${best}%</b><span>best run</span></div>`;
+  $('shareTxt').textContent=`Dashillion #${D} · ${pct}%\n${line}`;$('again').textContent='Play practice';
+  const upd=()=>{const ms=DAY0+D*864e5-Date.now();if(ms<=0){$('next').textContent='A new daily run is ready. Reload to play it.';clearInterval(cd);return}
+   const h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4),s=Math.floor(ms%6e4/1e3);$('next').textContent=`Next daily run in ${h}h ${String(m).padStart(2,'0')}m ${String(s).padStart(2,'0')}s`};
+  clearInterval(cd);upd();cd=setInterval(upd,1000);
+ }else{
+  S.pbest=Math.max(S.pbest,pct);save();
+  $('rStats').innerHTML=`<div><b>${S.att}</b><span>attempts</span></div><div><b>${S.pbest}%</b><span>practice best</span></div>`;
+  $('shareTxt').textContent=`Dashillion practice · ${pct}%\n${line}`;$('again').textContent='Practice again';
+  $('next').textContent=S.days[dayNum()]&&S.days[dayNum()].done?"You've finished today's daily run.":"Today's daily run is still waiting for you.";
+ }
+ $('copy').textContent='Copy result';show('sDone')}
+
+function selectShare(){const r=document.createRange();r.selectNodeContents($('shareTxt'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('copy').textContent='Selected. Copy it now'}
+$('copy').addEventListener('click',()=>{const t=$('shareTxt').textContent;try{navigator.clipboard.writeText(t).then(()=>{$('copy').textContent='Copied!'},selectShare)}catch(e){selectShare()}});
+$('again').addEventListener('click',()=>{if(mode==='daily')setMode('prac');start()});
+$('go').addEventListener('click',start);
+$('form').addEventListener('submit',submit);
+$('skip').addEventListener('click',()=>{if(!busy)finish(null,'skip')});
+$('mDaily').addEventListener('click',()=>setMode('daily'));
+$('mPrac').addEventListener('click',()=>setMode('prac'));
+$('ladder').innerHTML=T.slice(1).map(t=>`<li><span class="pill" style="background:${t.c}">${t.n}</span><small>${t.d}</small><b>+${t.p}</b></li>`).join('');
+setMode('daily');
+}
+</script>
+</body>
+</html>
